@@ -71,7 +71,20 @@ bool isFixedHoliday(year_month_day date) {
 } //namespace
 
 std::vector<year_month_day> getHolidays(year year) {
-	return {};
+	std::vector<year_month_day> holidays;
+	std::ranges::transform(fixedHolidays,
+			std::back_inserter(holidays),
+			[year](month_day md) {
+				return year/md;
+			});
+
+	const auto easter = getEasterDate(year);
+	holidays.push_back(easter);
+	holidays.push_back(year_month_day(++sys_days(easter)));
+	holidays.push_back(year_month_day(sys_days(easter) + days{49}));
+	holidays.push_back(year_month_day(sys_days(easter) + days{60}));
+	std::ranges::sort(holidays);
+	return holidays;
 }
 
 bool isHoliday(year_month_day date) {
