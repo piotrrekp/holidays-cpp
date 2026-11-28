@@ -6,7 +6,7 @@
 
 namespace holidays {
 	std::vector<std::chrono::year_month_day> getHolidays( std::chrono::year year);
-	bool isHolidday(std::chrono::year_month_day date);
+	bool isHoliday(std::chrono::year_month_day date);
 	bool isWeekend(std::chrono::year_month_day date);
 }
 

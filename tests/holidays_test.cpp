@@ -22,3 +22,35 @@ TEST(isWeekend, invalidDate) {
 	const auto monday = 2026y/02/31;
 	EXPECT_THROW(holidays::isWeekend(monday), std::invalid_argument);
 }
+
+TEST(isHoliday, fixed) {
+	using namespace std::chrono;
+
+	const std::array dates {
+	    January/1,
+	    January/6,
+	    May/1,
+	    May/3,
+	    August/15,
+	    November/1,
+	    November/11,
+	    December/25,
+	    December/26,
+	};
+	for (const auto date : dates) {
+		auto day = year_month_day(2026y, date.month(), date.day());
+		ASSERT_TRUE(holidays::isHoliday(day));
+	}
+}
+
+TEST(isHoliday, workingDay) {
+	using namespace std::chrono;
+	const auto secondDayOfTheYear = 2026y/1/2;
+	ASSERT_FALSE(holidays::isHoliday(secondDayOfTheYear));
+}
+
+TEST(isHoliday, invalidDate) {
+	using namespace std::chrono;
+	const auto invalidDay = 2026y/02/31;
+	EXPECT_THROW(holidays::isHoliday(invalidDay), std::invalid_argument);
+}
