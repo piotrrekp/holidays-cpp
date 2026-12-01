@@ -70,6 +70,10 @@ bool isFixedHoliday(year_month_day date) {
 
 } //namespace
 
+std::vector<year_month_day> getHolidays(int _year) {
+	return getHolidays(year(_year));
+}
+
 std::vector<year_month_day> getHolidays(year year) {
 	std::vector<year_month_day> holidays;
 	std::ranges::transform(fixedHolidays,

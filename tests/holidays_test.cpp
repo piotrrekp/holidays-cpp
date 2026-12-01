@@ -131,3 +131,45 @@ TEST(getHolidays, year1410) {
 
 	EXPECT_EQ(holidays::getHolidays(1410y), expected);
 }
+
+TEST(getHolidays, year_as_int2030) {
+	using namespace std::chrono;
+	const std::vector<year_month_day> expected {
+		2030y/January/1,
+		2030y/January/6,
+		2030y/April/21,
+		2030y/April/22,
+		2030y/May/1,
+		2030y/May/3,
+		2030y/June/9,
+		2030y/June/20,
+		2030y/August/15,
+		2030y/November/1,
+		2030y/November/11,
+		2030y/December/25,
+		2030y/December/26,
+	};
+
+	EXPECT_EQ(holidays::getHolidays(int{2030}), expected);
+}
+
+TEST(getHolidays, year_as_int1410) {
+	using namespace std::chrono;
+	const std::vector<year_month_day> expected {
+		1410y/January/1,
+		1410y/January/6,
+		1410y/April/1,
+		1410y/April/2,
+		1410y/May/1,
+		1410y/May/3,
+		1410y/May/20,
+		1410y/May/31,
+		1410y/August/15,
+		1410y/November/1,
+		1410y/November/11,
+		1410y/December/25,
+		1410y/December/26,
+	};
+
+	EXPECT_EQ(holidays::getHolidays(int{1410}), expected);
+}
