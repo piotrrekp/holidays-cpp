@@ -1,5 +1,5 @@
-#ifndef _HOLIDAYS_HPP_
-#define _HOLIDAYS_HPP_
+#ifndef HOLIDAYS_CXX_HOLIDAYS_HPP
+#define HOLIDAYS_CXX_HOLIDAYS_HPP
 
 #include <chrono>
 #include <vector>
@@ -10,4 +10,4 @@ namespace holidays {
 	bool isWeekend(std::chrono::year_month_day date);
 }
 
-#endif // _HOLIDAYS_HPP_
+#endif // HOLIDAYS_CXX_HOLIDAYS_HPP
