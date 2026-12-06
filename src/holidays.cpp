@@ -1,7 +1,8 @@
+#include <algorithm>
 #include <array>
 #include <holidays_cxx/holidays.hpp>
+#include <iterator>
 #include <stdexcept>
-#include <algorithm>
 
 namespace holidays {
 using namespace std::chrono;

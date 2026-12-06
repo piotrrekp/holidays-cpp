@@ -15,6 +15,7 @@ option(HOLIDAYS_BUILD_EXAMPLES "Build holidays-cpp examples" ${PROJECT_IS_TOP_LE
 option(HOLIDAYS_BUILD_TESTS "Build holidays-cpp tests" ${PROJECT_IS_TOP_LEVEL})
 option(HOLIDAYS_INSTALL "Generate installation targets" ${PROJECT_IS_TOP_LEVEL})
 option(HOLIDAYS_ENABLE_WARNINGS "Enable compiler warnings" ${PROJECT_IS_TOP_LEVEL})
+option(HOLIDAYS_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
 function(holidays_configure_target target)
 	set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
@@ -23,6 +24,12 @@ function(holidays_configure_target target)
 			$<$<CXX_COMPILER_ID:MSVC>:/W4>
 			$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
 		)
+		if(HOLIDAYS_WARNINGS_AS_ERRORS)
+			target_compile_options(${target} PRIVATE
+				$<$<CXX_COMPILER_ID:MSVC>:/WX>
+				$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Werror>
+			)
+		endif()
 	endif()
 endfunction()
 
@@ -33,6 +40,7 @@ add_library(holidays::holidays ALIAS holidays-cpp)
 
 set_target_properties(holidays-cpp PROPERTIES
 	EXPORT_NAME holidays
+	WINDOWS_EXPORT_ALL_SYMBOLS ON
 )
 holidays_configure_target(holidays-cpp)
 
@@ -96,7 +104,22 @@ endif()
 if(HOLIDAYS_BUILD_TESTS)
 	include(CTest)
 	if(BUILD_TESTING)
-		find_package(GTest REQUIRED)
+		find_package(GTest QUIET)
+		if(NOT GTest_FOUND)
+			include(FetchContent)
+			set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+			set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+			set(holidays_gtest_fetch_args "")
+			if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.24")
+				set(holidays_gtest_fetch_args DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+			endif()
+			FetchContent_Declare(
+				googletest
+				URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz
+				${holidays_gtest_fetch_args}
+			)
+			FetchContent_MakeAvailable(googletest)
+		endif()
 
 		add_executable(holidays-tests
 			tests/holidays_test.cpp

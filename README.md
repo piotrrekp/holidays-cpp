@@ -6,7 +6,7 @@ A C++20 library for determining Polish public holidays and weekends using `<chro
 
 - A C++20 compiler with `<chrono>` calendar and `<ranges>` support (e.g., GCC >= 11, Clang >= 14, MSVC >= 19.29)
 - CMake >= 3.21
-- GoogleTest (`GTest`) — required only when tests are enabled (`HOLIDAYS_BUILD_TESTS=ON` and `BUILD_TESTING=ON`)
+- GoogleTest (`GTest`) — optional in system packages; automatically fetched via `FetchContent` when tests are enabled and `GTest` is not found locally (`HOLIDAYS_BUILD_TESTS=ON` and `BUILD_TESTING=ON`)
 
 ## API
 
@@ -42,6 +42,7 @@ cmake --build build
 | `HOLIDAYS_BUILD_TESTS` | `ON` (top-level) / `OFF` (subproject) | Configures `holidays-tests` (with `CTest`) |
 | `HOLIDAYS_INSTALL` | `ON` (top-level) / `OFF` (subproject) | Adds install rules and CMake package config files |
 | `HOLIDAYS_ENABLE_WARNINGS` | `ON` (top-level) / `OFF` (subproject) | Enables compiler warnings (`-Wall -Wextra -Wpedantic` / `/W4`) |
+| `HOLIDAYS_WARNINGS_AS_ERRORS` | `OFF` | Treats compiler warnings as errors (`-Werror` / `/WX`) |
 | `BUILD_SHARED_LIBS` | `OFF` | Builds a shared library instead of a static one |
 
 ## Installation and Usage via `find_package`

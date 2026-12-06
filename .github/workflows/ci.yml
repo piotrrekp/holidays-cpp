@@ -1,0 +1,160 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux GCC (Static, Release)
+            os: ubuntu-latest
+            cxx: g++
+            build_type: Release
+            shared: "OFF"
+            cxx_flags: ""
+
+          - name: Linux GCC (Shared, Release)
+            os: ubuntu-latest
+            cxx: g++
+            build_type: Release
+            shared: "ON"
+            cxx_flags: ""
+
+          - name: Linux GCC (ASan + UBSan, Debug)
+            os: ubuntu-latest
+            cxx: g++
+            build_type: Debug
+            shared: "OFF"
+            cxx_flags: "-fsanitize=address,undefined -fno-omit-frame-pointer"
+
+          - name: Linux Clang (Static, Release)
+            os: ubuntu-latest
+            cxx: clang++
+            build_type: Release
+            shared: "OFF"
+            cxx_flags: ""
+
+          - name: macOS AppleClang (Static, Release)
+            os: macos-latest
+            cxx: clang++
+            build_type: Release
+            shared: "OFF"
+            cxx_flags: ""
+
+          - name: Windows MSVC (Static, Release)
+            os: windows-latest
+            cxx: ""
+            build_type: Release
+            shared: "OFF"
+            cxx_flags: ""
+
+          - name: Windows MSVC (Shared, Release)
+            os: windows-latest
+            cxx: ""
+            build_type: Release
+            shared: "ON"
+            cxx_flags: ""
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtest-dev
+
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install googletest
+
+      - name: Configure (Unix)
+        if: runner.os != 'Windows'
+        env:
+          CXX: ${{ matrix.cxx }}
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE="${{ matrix.build_type }}" \
+            -DBUILD_SHARED_LIBS="${{ matrix.shared }}" \
+            -DHOLIDAYS_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_CXX_FLAGS="${{ matrix.cxx_flags }}"
+
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake -S . -B build `
+            -DBUILD_SHARED_LIBS="${{ matrix.shared }}" `
+            -DHOLIDAYS_WARNINGS_AS_ERRORS=ON `
+            -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="${{ github.workspace }}/build/bin"
+
+      - name: Build
+        run: cmake --build build --config "${{ matrix.build_type }}" --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build -C "${{ matrix.build_type }}" --output-on-failure
+
+      - name: Run example (Unix)
+        if: runner.os != 'Windows'
+        run: ./build/holidays-example
+
+      - name: Run example (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./build/bin/${{ matrix.build_type }}/holidays-example.exe
+
+  package-integration:
+    name: Package Integration (install + find_package + add_subdirectory)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build and install library
+        run: |
+          cmake -S . -B build-install \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DHOLIDAYS_BUILD_TESTS=OFF \
+            -DHOLIDAYS_BUILD_EXAMPLES=OFF \
+            -DHOLIDAYS_WARNINGS_AS_ERRORS=ON
+          cmake --build build-install --parallel
+          cmake --install build-install --prefix "${{ runner.temp }}/holidays-prefix"
+
+      - name: Test find_package consumer
+        run: |
+          cmake -S examples/find_package -B build-find-package \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="${{ runner.temp }}/holidays-prefix"
+          cmake --build build-find-package --parallel
+          ./build-find-package/app
+
+      - name: Test add_subdirectory consumer
+        run: |
+          mkdir -p "${{ runner.temp }}/subproject-consumer"
+          cat << 'EOF' > "${{ runner.temp }}/subproject-consumer/CMakeLists.txt"
+          cmake_minimum_required(VERSION 3.21)
+          project(subproject-consumer LANGUAGES CXX)
+          add_subdirectory("${{ github.workspace }}" holidays-cpp)
+          add_executable(app "${{ github.workspace }}/examples/main.cpp")
+          target_link_libraries(app PRIVATE holidays::holidays)
+          EOF
+          cmake -S "${{ runner.temp }}/subproject-consumer" -B "${{ runner.temp }}/subproject-consumer/build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "${{ runner.temp }}/subproject-consumer/build" --parallel
+          "${{ runner.temp }}/subproject-consumer/build/app"
