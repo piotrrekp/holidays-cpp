@@ -8,15 +8,15 @@ namespace holidays {
 using namespace std::chrono;
 namespace {
 constexpr std::array fixedHolidays{
-    January/1,
-    January/6,
-    May/1,
-    May/3,
-    August/15,
-    November/1,
-    November/11,
-    December/25,
-    December/26,
+    January / 1,
+    January / 6,
+    May / 1,
+    May / 3,
+    August / 15,
+    November / 1,
+    November / 11,
+    December / 25,
+    December / 26,
 };
 
 void checkDate(year_month_day date) {
@@ -42,7 +42,7 @@ year_month_day getEasterDate(year year) {
 	const unsigned month = (h + l - 7 * m + 114) / 31;
 	const unsigned day = ((h + l - 7 * m + 114) % 31) + 1;
 
-	return {year/month/day};
+	return {year / month / day};
 }
 
 bool isEasterDay(year_month_day date) {
@@ -64,12 +64,11 @@ bool isCorpusChristi(year_month_day date) {
 }
 
 bool isFixedHoliday(year_month_day date) {
-	return std::ranges::find(
-		fixedHolidays,
-		month_day(date.month(), date.day())) != fixedHolidays.end();
+	return std::ranges::find(fixedHolidays, month_day(date.month(), date.day())) !=
+	       fixedHolidays.end();
 }
 
-} //namespace
+} // namespace
 
 std::vector<year_month_day> getHolidays(int _year) {
 	return getHolidays(year(_year));
@@ -77,11 +76,9 @@ std::vector<year_month_day> getHolidays(int _year) {
 
 std::vector<year_month_day> getHolidays(year year) {
 	std::vector<year_month_day> holidays;
-	std::ranges::transform(fixedHolidays,
-			std::back_inserter(holidays),
-			[year](month_day md) {
-				return year/md;
-			});
+	std::ranges::transform(fixedHolidays, std::back_inserter(holidays), [year](month_day md) {
+		return year / md;
+	});
 
 	const auto easter = getEasterDate(year);
 	holidays.push_back(easter);
@@ -94,8 +91,7 @@ std::vector<year_month_day> getHolidays(year year) {
 
 bool isHoliday(year_month_day date) {
 	checkDate(date);
-	return isFixedHoliday(date) || isEasterDay(date)
-		|| isWhitSunday(date) || isCorpusChristi(date);
+	return isFixedHoliday(date) || isEasterDay(date) || isWhitSunday(date) || isCorpusChristi(date);
 }
 
 bool isWeekend(year_month_day date) {
@@ -103,4 +99,4 @@ bool isWeekend(year_month_day date) {
 	const auto wd = weekday(date);
 	return wd.iso_encoding() == 6 || wd.iso_encoding() == 7;
 }
-} //namespace holidays
+} // namespace holidays
